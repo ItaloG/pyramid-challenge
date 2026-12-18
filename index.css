@@ -1,109 +1,342 @@
-@import url('https://fonts.googleapis.com/css?family=Karla:400,700&display=swap');
-*{
+*,
+*::before,
+*::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
 :root {
-    --bgColor:#63bbddaf;
-    --font: 'Karla', sans-serif;
-}
-
-header {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin: 20px;
-}
-
-header h1 {
-    color: black;
-    font-size: 2.5rem;
-    font-weight: 600;
-    font-family: var(--font);
+    --bgColor: #63bbddaf;
+    --surface: #f5fbfe;
+    --ink: #12303d;
+    --muted: #4a6675;
+    --mutedOnBg: #244a5d;
+    --line: #b5d8e7;
+    --accent: #1f6f99;
+    --accentHover: #185a7d;
+    --computed: #d9eef7;
+    --success: #2f7a4b;
+    --error: #b3261e;
+    --errorSoft: #fbe3e0;
+    --font: 'Karla', system-ui, sans-serif;
+    --cellSize: 56px;
+    --cellGap: 8px;
+    --radius: 10px;
 }
 
 body {
-    position: relative;
-    background-color: var(--bgColor);
-    display: flex;
-    width: 100vw;
     min-height: 100vh;
+    display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
+    gap: 32px;
+    padding: 32px 20px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.45) 0%, transparent 60%),
+        var(--bgColor);
+    color: var(--ink);
+    font-family: var(--font);
+    line-height: 1.5;
 }
 
-body main {
-    display: flex;
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Header */
+
+.header {
+    text-align: center;
+}
+
+.header h1 {
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.subtitle {
+    color: var(--mutedOnBg);
+    font-size: 1.1rem;
+}
+
+/* Layout */
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) 1fr;
+    align-items: start;
+    gap: 32px;
     width: 100%;
-    padding: 0px 50px;
-    gap: calc(35% - 200px);
+    max-width: 880px;
     flex-grow: 1;
 }
 
-form {
+.board,
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(18, 48, 61, 0.12);
+}
+
+.board {
+    padding: 32px 20px;
+}
+
+.panel {
+    padding: 24px;
+}
+
+.panel h2 {
+    font-size: 1.15rem;
+    margin-bottom: 12px;
+}
+
+.panel h2:not(:first-child) {
+    margin-top: 24px;
+}
+
+/* Pyramid */
+
+.pyramid-form {
     display: flex;
     flex-direction: column;
     align-items: center;
 }
 
-input {
-    margin: 0px;
-    padding: 6px 8px;
+.pyramid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cellGap);
+}
+
+.pyramid-row {
+    display: flex;
+    gap: var(--cellGap);
+}
+
+.cell {
+    width: var(--cellSize);
+    height: var(--cellSize);
+    border: 2px solid var(--line);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+    font: 700 1.35rem var(--font);
     text-align: center;
-    width: 50px;
-    height: 50px;
-    font-size: 16px;
-    border: 2px solid rgb(50, 50, 50);
+    transition: border-color 150ms, background-color 150ms, transform 150ms;
+}
+
+.cell:hover {
+    border-color: var(--muted);
+}
+
+.cell:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-color: var(--accent);
+}
+
+.cell-computed {
+    background: var(--computed);
+    border-style: dashed;
+    cursor: default;
+}
+
+.cell-duplicate,
+.cell-invalid {
+    border-color: var(--error);
+    background: var(--errorSoft);
+    color: var(--error);
+}
+
+.pyramid.is-solved .cell {
+    border-color: var(--success);
+    animation: pop 400ms ease-out backwards;
+    animation-delay: calc(var(--order) * 40ms);
+}
+
+@keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+}
+
+/* Actions and feedback */
+
+.actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 28px;
+}
+
+.button {
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: var(--radius);
+    font: 700 1rem var(--font);
+    cursor: pointer;
+    transition: background-color 150ms, border-color 150ms;
+}
+
+.button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.button-primary {
+    border: 2px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+}
+
+.button-primary:hover {
+    background: var(--accentHover);
+    border-color: var(--accentHover);
+}
+
+.button-secondary {
+    border: 2px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+}
+
+.button-secondary:hover {
+    border-color: var(--muted);
+}
+
+.alert {
+    min-height: 1.5em;
+    margin-top: 16px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.alert[data-type="success"] {
+    color: var(--success);
+}
+
+.alert[data-type="error"] {
+    color: var(--error);
+}
+
+/* Rules and numbers */
+
+.rules {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 20px;
+    color: var(--ink);
+}
+
+.rules li::marker {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.numbers {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    list-style: none;
+}
+
+.number {
+    display: grid;
+    place-items: center;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font-weight: 700;
+    transition: background-color 150ms, color 150ms;
+}
+
+.number.is-used {
+    background: var(--computed);
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.number.is-duplicate {
+    border-color: var(--error);
+    background: var(--errorSoft);
+    color: var(--error);
+}
+
+.legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.swatch {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--line);
     border-radius: 4px;
 }
 
-button {
-    border-style: none;
-    padding: 0 20px;
-    min-height: 40px;
-    font-size: 1rem;
-    cursor: pointer;
-    border-radius: 5px;
-    margin: 20px;
+.swatch-used {
+    background: var(--computed);
 }
 
-.green-button {
-    background-color: green;
+.swatch-duplicate {
+    border-color: var(--error);
+    background: var(--errorSoft);
 }
 
-#rules {
-    font-family: var(--font);
-    max-width: 300px;
+/* Footer */
+
+.footer {
+    color: var(--mutedOnBg);
+    font-size: 0.9rem;
 }
 
-#rules li {
-    margin: 10px;
+/* Responsive */
+
+@media (max-width: 720px) {
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+    /* On small screens the pyramid comes first, above the rules. */
+    .board {
+        order: -1;
+    }
 }
 
-#numbers {
-    margin-top: 30px;
+@media (max-width: 400px) {
+    :root {
+        --cellSize: 48px;
+        --cellGap: 6px;
+    }
+
+    .board {
+        padding: 24px 12px;
+    }
 }
 
-#numbers p {
-    text-align: center;
-    font-size: 20px;
-    font-weight: bold;
-}
-
-.green-alert {
-    color: green;
-}
-
-.red-alert {
-    color: red;
-}
-
-#alert {
-    font-family: var(--font);
-    text-align: center;
-    font-size: 20px;
-    font-weight: bold;
+@media (prefers-reduced-motion: reduce) {
+    .pyramid.is-solved .cell {
+        animation: none;
+    }
 }

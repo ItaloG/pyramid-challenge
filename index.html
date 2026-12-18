@@ -3,60 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio Pirâmide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&display=swap">
     <link rel="stylesheet" href="index.css">
     <script defer src="index.js"></script>
-    <title>Piramide</title>
 </head>
 <body>
-    <header>
-        <h1 id='Piramide'>Desafio Pirâmide</h1>
+    <header class="header">
+        <h1>Desafio Pirâmide</h1>
+        <p class="subtitle">Um quebra-cabeça de lógica com os números de 1 a 15.</p>
     </header>
-    
-    <main>
-        <section id="rules">
-            <h2>Regras</h2>
-            <li>O objetivo é preencher a pirâmidade com números de 1 a 15</li>
-            <li>Ao adicionar dois números o resultado da subtração desses números sera exibido no quadrado a cima</li>
-            <li>Você não pode repitir números</li>
-            <div id="numbers">
-                <p>Números restantes</p>
-            </div>
+
+    <main class="layout">
+        <aside class="panel" aria-labelledby="rules-title">
+            <h2 id="rules-title">Como jogar</h2>
+            <ol class="rules">
+                <li>Preencha os 15 quadrados com os números de 1 a 15.</li>
+                <li>Cada quadrado é a diferença entre os dois logo abaixo dele. Quando os dois estiverem preenchidos, o de cima é calculado sozinho.</li>
+                <li>Cada número só pode aparecer uma vez.</li>
+            </ol>
+
+            <h2>Números</h2>
+            <ul id="numbers" class="numbers" aria-label="Números de 1 a 15"></ul>
+            <p class="legend">
+                <span class="legend-item"><span class="swatch swatch-used"></span>usado</span>
+                <span class="legend-item"><span class="swatch swatch-duplicate"></span>repetido</span>
+            </p>
+        </aside>
+
+        <section class="board" aria-labelledby="board-title">
+            <h2 id="board-title" class="visually-hidden">Pirâmide</h2>
+            <form id="pyramid-form" class="pyramid-form" novalidate>
+                <div id="pyramid" class="pyramid"></div>
+                <div class="actions">
+                    <button type="reset" class="button button-secondary">Limpar</button>
+                    <button type="submit" class="button button-primary">Verificar</button>
+                </div>
+                <p id="alert" class="alert" role="status" aria-live="polite"></p>
+            </form>
         </section>
-
-        <form>
-            <div>
-                <input type="text" id="square-1"/>
-            </div>
-            <div>
-                <input type="text" id="square-2"/>
-                <input type="text" id="square-3"/>
-            </div>
-            <div>
-                <input type="text" id="square-4"/>
-                <input type="text" id="square-5"/>
-                <input type="text" id="square-6"/>
-            </div>
-            <div>
-                <input type="text" id="square-7"/>
-                <input type="text" id="square-8"/>
-                <input type="text" id="square-9"/>
-                <input type="text" id="square-10"/>
-            </div>
-            <div>
-                <input type="text" id="square-11"/>
-                <input type="text" id="square-12"/>
-                <input type="text" id="square-13"/>
-                <input type="text" id="square-14"/>
-                <input type="text" id="square-15"/>
-            </div>
-            <div>
-                <button id="clear" type="reset">Limpar</button>
-                <button id="solve" type="button" class="green-button">resolver</button>
-                <p id="alert" class=""></p>
-            </div>
-        </form>
-
     </main>
-    <footer>TODOS OS DIREITOS SÃO DO MUNDO</footer>
+
+    <footer class="footer">Todos os direitos são do mundo.</footer>
 </body>
 </html>

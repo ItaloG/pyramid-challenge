@@ -1,355 +1,184 @@
-const PYRAMID_NUMBERS = 15;
+const ROWS = 5;
+const TOTAL = (ROWS * (ROWS + 1)) / 2;
+
 const MESSAGES = {
-  MISSING: "Faltam números para resolver a pirâmide!",
-  WRONG_SOLVE: "Solução inválida!",
-  SOLVE: "Parabêns você é incrivel!",
-  INVALID_NUMBER: "Você deve usar números de 1 a 15!",
-  DUPLICATED_NUMBERS: "Alguém andou não olhando as regras!",
-  ERROR: "Houve algun erro interno :(",
+  MISSING: "Ainda faltam quadrados para preencher.",
+  INVALID_NUMBER: `Use apenas números inteiros de 1 a ${TOTAL}.`,
+  DUPLICATED_NUMBERS: "Tem número repetido. Cada um só pode aparecer uma vez!",
+  WRONG_SOLVE: "Algum quadrado não é a diferença dos dois de baixo.",
+  SOLVED: "Parabéns, você resolveu a pirâmide!",
 };
 
-function updateTipNumber(number) {
-  const tipNumber = document.getElementById(`tip-${number}`);
-  if (tipNumber) tipNumber.remove();
+const form = document.getElementById("pyramid-form");
+const pyramid = document.getElementById("pyramid");
+const numbersList = document.getElementById("numbers");
+const alertBox = document.getElementById("alert");
+
+// cells[row][position]: row 0 is the top of the pyramid.
+// The square at (row, position) sits on (row + 1, position) and (row + 1, position + 1).
+const cells = [];
+
+function buildPyramid() {
+  let id = 1;
+  for (let row = 0; row < ROWS; row++) {
+    const rowElement = document.createElement("div");
+    rowElement.className = "pyramid-row";
+    cells[row] = [];
+
+    for (let position = 0; position <= row; position++) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.inputMode = "numeric";
+      input.autocomplete = "off";
+      input.maxLength = String(TOTAL).length;
+      input.id = `square-${id}`;
+      input.className = "cell";
+      input.style.setProperty("--order", id);
+      input.setAttribute(
+        "aria-label",
+        `Linha ${row + 1}, quadrado ${position + 1}`
+      );
+      input.addEventListener("input", onCellInput);
+
+      rowElement.appendChild(input);
+      cells[row][position] = input;
+      id++;
+    }
+
+    pyramid.appendChild(rowElement);
+  }
 }
 
-function generateTipNumbers() {
-  const numbersComponent = document.getElementById("numbers");
-  for (let index = PYRAMID_NUMBERS; index >= 1; index--) {
-    updateTipNumber(index);
+function buildNumbers() {
+  for (let number = 1; number <= TOTAL; number++) {
+    const item = document.createElement("li");
+    item.id = `tip-${number}`;
+    item.className = "number";
+    item.textContent = number;
+    numbersList.appendChild(item);
   }
-  for (let index = PYRAMID_NUMBERS; index >= 1; index--) {
-    const ul = document.createElement("ul");
-    ul.id = `tip-${index}`;
-    ul.innerText = index;
-    numbersComponent.appendChild(ul);
+}
+
+function readValue(input) {
+  const value = input.value.trim();
+  return value === "" ? null : Number(value);
+}
+
+function isValidNumber(value) {
+  return Number.isInteger(value) && value >= 1 && value <= TOTAL;
+}
+
+function setComputed(cell, computed) {
+  cell.dataset.computed = String(computed);
+  cell.readOnly = computed;
+  cell.tabIndex = computed ? -1 : 0;
+  cell.classList.toggle("cell-computed", computed);
+}
+
+// Walks from the second-to-last row up to the top, so a computed value
+// can feed the square above it in the same pass.
+function computeUpperSquares() {
+  for (let row = ROWS - 2; row >= 0; row--) {
+    for (let position = 0; position <= row; position++) {
+      const cell = cells[row][position];
+      const left = readValue(cells[row + 1][position]);
+      const right = readValue(cells[row + 1][position + 1]);
+
+      if (isValidNumber(left) && isValidNumber(right)) {
+        cell.value = Math.abs(left - right);
+        setComputed(cell, true);
+      } else if (cell.dataset.computed === "true") {
+        cell.value = "";
+        setComputed(cell, false);
+      }
+    }
+  }
+}
+
+function countValues() {
+  const counts = new Map();
+  for (const cell of cells.flat()) {
+    const value = readValue(cell);
+    if (value !== null) counts.set(value, (counts.get(value) || 0) + 1);
+  }
+  return counts;
+}
+
+function refreshHighlights() {
+  const counts = countValues();
+
+  for (const cell of cells.flat()) {
+    const value = readValue(cell);
+    const filled = value !== null;
+    cell.classList.toggle("cell-invalid", filled && !isValidNumber(value));
+    cell.classList.toggle("cell-duplicate", filled && counts.get(value) > 1);
+  }
+
+  for (let number = 1; number <= TOTAL; number++) {
+    const item = document.getElementById(`tip-${number}`);
+    const count = counts.get(number) || 0;
+    item.classList.toggle("is-used", count === 1);
+    item.classList.toggle("is-duplicate", count > 1);
   }
 }
 
 function validatePyramid() {
-  const inputs = document.querySelectorAll("input");
-  const inputValues = [];
-  for (let index = 0; index < inputs.length; index++) {
-    const value = Number(inputs[index].value);
-    if (!value) return "MISSING";
-    if (value > 15 || value <= 0) return "INVALID_NUMBER";
-    inputValues.push(value);
-  }
-  for (let index = 1; index <= inputValues.length; index++) {
-    const hasDuplicated =
-      inputValues.indexOf(index) !== inputValues.lastIndexOf(index);
-    if (hasDuplicated) return "DUPLICATED_NUMBERS";
+  const values = cells.flat().map(readValue);
+
+  if (values.some((value) => value === null)) return "MISSING";
+  if (!values.every(isValidNumber)) return "INVALID_NUMBER";
+  if (new Set(values).size !== values.length) return "DUPLICATED_NUMBERS";
+
+  for (let row = 0; row < ROWS - 1; row++) {
+    for (let position = 0; position <= row; position++) {
+      const value = readValue(cells[row][position]);
+      const left = readValue(cells[row + 1][position]);
+      const right = readValue(cells[row + 1][position + 1]);
+      if (value !== Math.abs(left - right)) return "WRONG_SOLVE";
+    }
   }
 
-  return "SUCCESS";
+  return "SOLVED";
 }
 
-function solvePyramid() {
-  const result = validatePyramid();
-
-  const alert = document.getElementById("alert");
-
-  switch (result) {
-    case "MISSING":
-      alert.innerText = MESSAGES.MISSING;
-      alert.classList.remove("green-alert");
-      alert.classList.add("red-alert");
-      return;
-
-    case "DUPLICATED_NUMBERS":
-      alert.innerText = MESSAGES.DUPLICATED_NUMBERS;
-      alert.classList.remove("green-alert");
-      alert.classList.add("red-alert");
-      return;
-
-    case "INVALID_NUMBER":
-      alert.innerText = MESSAGES.INVALID_NUMBER;
-      alert.classList.remove("green-alert");
-      alert.classList.add("red-alert");
-      return;
-
-    case "SUCCESS":
-      alert.innerText = MESSAGES.SOLVE;
-      alert.classList.remove("red-alert");
-      alert.classList.add("green-alert");
-      return;
-    default:
-      alert.innerText = MESSAGES.ERROR;
-      alert.classList.remove("green-alert");
-      alert.classList.add("red-alert");
-      return;
-  }
+function showAlert(result) {
+  const solved = result === "SOLVED";
+  alertBox.textContent = MESSAGES[result];
+  alertBox.dataset.type = solved ? "success" : "error";
+  pyramid.classList.toggle("is-solved", solved);
 }
 
-function fillSquare(input) {
-  updateTipNumber(input.value);
-  if (input.id.includes("15")) {
-    const nearInput = document.getElementById("square-14");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-10");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("14")) {
-    const rightInput = document.getElementById("square-15");
-    const leftInput = document.getElementById("square-13");
-    if (rightInput.value) {
-      const nextInput = document.getElementById("square-10");
-      const nextValue =
-        +input.value > +rightInput.value
-          ? +input.value - +rightInput.value
-          : +rightInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-    }
-    if (leftInput.value) {
-      const nextInput = document.getElementById("square-9");
-      const nextValue =
-        +input.value > +leftInput.value
-          ? +input.value - +leftInput.value
-          : +leftInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("13")) {
-    const rightInput = document.getElementById("square-14");
-    const leftInput = document.getElementById("square-12");
-    if (rightInput.value) {
-      const nextInput = document.getElementById("square-9");
-      const nextValue =
-        +input.value > +rightInput.value
-          ? +input.value - +rightInput.value
-          : +rightInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-    }
-    if (leftInput.value) {
-      const nextInput = document.getElementById("square-8");
-      const nextValue =
-        +input.value > +leftInput.value
-          ? +input.value - +leftInput.value
-          : +leftInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("12")) {
-    const rightInput = document.getElementById("square-13");
-    const leftInput = document.getElementById("square-11");
-    if (rightInput.value) {
-      const nextInput = document.getElementById("square-8");
-      const nextValue =
-        +input.value > +rightInput.value
-          ? +input.value - +rightInput.value
-          : +rightInput.value - +input.value;
-
-      nextInput.value = nextValue;
-    }
-    if (leftInput.value) {
-      const nextInput = document.getElementById("square-7");
-      const nextValue =
-        +input.value > +leftInput.value
-          ? +input.value - +leftInput.value
-          : +leftInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("11")) {
-    const nearInput = document.getElementById("square-12");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-7");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("10")) {
-    const nearInput = document.getElementById("square-9");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-6");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("9")) {
-    const rightInput = document.getElementById("square-10");
-    const leftInput = document.getElementById("square-8");
-    if (rightInput.value) {
-      const nextInput = document.getElementById("square-6");
-      const nextValue =
-        +input.value > +rightInput.value
-          ? +input.value - +rightInput.value
-          : +rightInput.value - +input.value;
-
-      nextInput.value = nextValue;
-    }
-    if (leftInput.value) {
-      const nextInput = document.getElementById("square-5");
-      const nextValue =
-        +input.value > +leftInput.value
-          ? +input.value - +leftInput.value
-          : +leftInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("8")) {
-    const rightInput = document.getElementById("square-9");
-    const leftInput = document.getElementById("square-7");
-    if (rightInput.value) {
-      const nextInput = document.getElementById("square-5");
-      const nextValue =
-        +input.value > +rightInput.value
-          ? +input.value - +rightInput.value
-          : +rightInput.value - +input.value;
-
-      nextInput.value = nextValue;
-    }
-    if (leftInput.value) {
-      const nextInput = document.getElementById("square-4");
-      const nextValue =
-        +input.value > +leftInput.value
-          ? +input.value - +leftInput.value
-          : +leftInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("7")) {
-    const nearInput = document.getElementById("square-8");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-4");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("6")) {
-    const nearInput = document.getElementById("square-5");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-3");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("5")) {
-    const rightInput = document.getElementById("square-6");
-    const leftInput = document.getElementById("square-4");
-    if (rightInput.value) {
-      const nextInput = document.getElementById("square-3");
-      const nextValue =
-        +input.value > +rightInput.value
-          ? +input.value - +rightInput.value
-          : +rightInput.value - +input.value;
-
-      nextInput.value = nextValue;
-    }
-    if (leftInput.value) {
-      const nextInput = document.getElementById("square-2");
-      const nextValue =
-        +input.value > +leftInput.value
-          ? +input.value - +leftInput.value
-          : +leftInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("4")) {
-    const nearInput = document.getElementById("square-5");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-2");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("3")) {
-    const nearInput = document.getElementById("square-2");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-1");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  if (input.id.includes("2")) {
-    const nearInput = document.getElementById("square-3");
-    if (nearInput.value) {
-      const nextInput = document.getElementById("square-1");
-      const nextValue =
-        +input.value > +nearInput.value
-          ? +input.value - +nearInput.value
-          : +nearInput.value - +input.value;
-
-      nextInput.value = nextValue;
-      updateTipNumber(nextValue);
-      return;
-    }
-  }
-  return;
+function clearAlert() {
+  alertBox.textContent = "";
+  delete alertBox.dataset.type;
+  pyramid.classList.remove("is-solved");
 }
 
-document.getElementById("solve").addEventListener("click", solvePyramid);
-document.getElementById("clear").addEventListener("click", generateTipNumbers);
-document
-  .querySelectorAll("input")
-  .forEach((input) =>
-    input.addEventListener("focusout", () => fillSquare(input))
-  );
+function onCellInput(event) {
+  const input = event.target;
+  input.value = input.value.replace(/\D/g, "");
+  computeUpperSquares();
+  refreshHighlights();
+  clearAlert();
+}
 
-generateTipNumbers();
+function onSubmit(event) {
+  event.preventDefault();
+  showAlert(validatePyramid());
+}
+
+function onReset(event) {
+  event.preventDefault();
+  for (const cell of cells.flat()) {
+    cell.value = "";
+    setComputed(cell, false);
+  }
+  refreshHighlights();
+  clearAlert();
+  cells[ROWS - 1][0].focus();
+}
+
+buildPyramid();
+buildNumbers();
+form.addEventListener("submit", onSubmit);
+form.addEventListener("reset", onReset);
